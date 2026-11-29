@@ -1,0 +1,133 @@
+TESTES DE CAIXA BRANCA - EstoqueArquivo (versao ORIGINAL)
+Data: 2026-11-26T20:18:04.962604
+Pasta de execucao: C:\Users\india\Desktop\atividade-caixa-branca\testes
+
+##### BLOCO A: estoque.csv ausente #####
+
+CQ-CT04 [caminho C4]
+   entrada:   consultarQuantidade("A001") sem estoque.csv
+   esperado:  uma excecao (erro sinalizado)
+   observado: retorno:0
+   situacao:  FALHOU
+
+RS-CT08 [integracao]
+   entrada:   registrarSaida("X", 0)
+   esperado:  rejeitar (false ou excecao; nunca true) + nao gravar nada
+   observado: retorno:true | gravado=[] | ultimaMovimentacao=[X]
+   situacao:  FALHOU
+
+##### BLOCO B: falha ao gravar #####
+
+RS-CT04 [caminho R3]
+   entrada:   registrarSaida("A001", 3) com movimentacoes.txt somente leitura
+   esperado:  uma excecao (erro sinalizado)
+   observado: retorno:false
+   situacao:  FALHOU
+
+##### BLOCO C: consultarQuantidade #####
+
+CQ-CT01 [C1: arquivo vazio, 0 iteracoes]
+   entrada:   consultarQuantidade("A001") em F0 (vazio)
+   esperado:  retorno:0
+   observado: retorno:0
+   situacao:  PASSOU
+
+CQ-CT02 [C2: nenhuma linha casa, 3 iteracoes]
+   entrada:   consultarQuantidade("Z999") em F1
+   esperado:  retorno:0
+   observado: retorno:0
+   situacao:  PASSOU
+
+CQ-CT03 [C3: codigo encontrado, 2 iteracoes]
+   entrada:   consultarQuantidade("B002") em F1
+   esperado:  retorno:5
+   observado: retorno:5
+   situacao:  PASSOU
+
+CQ-CT05 [caminho C5]
+   NAO EXECUTAVEL no original: o arquivo esta fixo dentro do metodo,
+   entao nao ha como simular IOException no readLine sem alterar o codigo.
+   Sera testado na versao revisada com um Reader falso.
+
+CQ-CT06 [C3 + entrada invalida]
+   entrada:   consultarQuantidade("C003") em F2 (quantidade "abc")
+   esperado:  erro tratado (sem NumberFormatException / ArrayIndexOutOfBounds)
+   observado: excecao:NumberFormatException
+   situacao:  FALHOU
+
+CQ-CT07 [C3 + linha sem ponto e virgula]
+   entrada:   consultarQuantidade("D004") em F2 (linha "D004")
+   esperado:  erro tratado (sem NumberFormatException / ArrayIndexOutOfBounds)
+   observado: excecao:ArrayIndexOutOfBoundsException
+   situacao:  FALHOU
+
+CQ-CT08 [entrada invalida: codigo nulo]
+   entrada:   consultarQuantidade(null) em F1
+   esperado:  excecao IllegalArgumentException
+   observado: retorno:0
+   situacao:  FALHOU
+
+##### BLOCO D: registrarSaida #####
+
+RS-CT01 [R1: estoque insuficiente]
+   entrada:   registrarSaida("A001", 11)
+   esperado:  retorno:false + nao gravar nada
+   observado: retorno:false | gravado=[] | ultimaMovimentacao=[]
+   situacao:  PASSOU
+
+RS-CT02 [R2: gravacao concluida]
+   entrada:   registrarSaida("A001", 3)
+   esperado:  retorno:true + gravar "A001;3" e ultimaMovimentacao=A001
+   observado: retorno:true | gravado=[] | ultimaMovimentacao=[A001]
+   situacao:  FALHOU
+
+RS-CT03 [R2: limite quantidade == disponivel]
+   entrada:   registrarSaida("A001", 10)
+   esperado:  retorno:true + gravar "A001;10" e ultimaMovimentacao=A001
+   observado: retorno:true | gravado=[] | ultimaMovimentacao=[A001]
+   situacao:  FALHOU
+
+RS-CT05 [quantidade negativa]
+   entrada:   registrarSaida("A001", -5)
+   esperado:  rejeitar (false ou excecao; nunca true) + nao gravar nada
+   observado: retorno:true | gravado=[] | ultimaMovimentacao=[A001]
+   situacao:  FALHOU
+
+RS-CT06 [quantidade zero]
+   entrada:   registrarSaida("A001", 0)
+   esperado:  rejeitar (false ou excecao; nunca true) + nao gravar nada
+   observado: retorno:true | gravado=[] | ultimaMovimentacao=[A001]
+   situacao:  FALHOU
+
+RS-CT07 [saida repetida: saldo deve baixar]
+   entrada:   registrarSaida("A001", 10) duas vezes seguidas
+   esperado:  1a chamada true e 2a chamada false
+   observado: 1a retorno:true | 2a retorno:true
+   situacao:  FALHOU
+
+##### BLOCO E: teste de ciclo (while da consultarQuantidade) #####
+(CL-CT01, CL-CT03 e CL-CT05 do roteiro sao os mesmos casos
+ CQ-CT01, CQ-CT03 e CQ-CT02 do bloco C)
+
+CL-CT02 [1 iteracao, sai por break]
+   entrada:   consultarQuantidade("A001") em F1
+   esperado:  retorno:10
+   observado: retorno:10
+   situacao:  PASSOU
+
+CL-CT04 [3 iteracoes, casa na ultima linha]
+   entrada:   consultarQuantidade("C003") em F1
+   esperado:  retorno:7
+   observado: retorno:7
+   situacao:  PASSOU
+
+CL-CT06 [1 iteracao sem encontrar, sai pelo fim do arquivo]
+   entrada:   consultarQuantidade("Z999") em arquivo de 1 linha
+   esperado:  retorno:0
+   observado: retorno:0
+   situacao:  PASSOU
+
+==================================================
+RESUMO: 7 passaram, 11 falharam, de 18 casos executados.
+(CQ-CT05 nao executavel no original)
+==================================================

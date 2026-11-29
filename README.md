@@ -1,10 +1,8 @@
 # Atividade de Caixa Branca: EstoqueArquivo (Cenário 2)
 
 **Aluno:** Lucas Gomes Ventura
-**Disciplina / professor / RA:** [PREENCHER]
+**Disciplina: UX/UI e Testes de Software / Professor: Daniel Ohata / RA:** 252280
 **Modalidade:** individual
-
-> Itens marcados com **[PREENCHER]** ou **[CONFERIR]** dependem de dados seus (planilha, saída dos testes). Apague esta linha e os avisos antes de entregar.
 
 ---
 
@@ -68,7 +66,7 @@ Distribuição por severidade: **2 críticas** (IDs 1 e 3), **4 altas** (IDs 2, 
 |---|---|---|---|---|
 | 1 | `consultarQuantidade`, L22-24 | O `catch (IOException)` está vazio (comentário "Erro de leitura ignorado"); o método segue e devolve 0 | Tratamento de exceções | Crítica |
 | 2 | `consultarQuantidade`, L13 | O `BufferedReader` não é fechado, nem após o `break` (L19) nem em caso de exceção | Recursos externos | Alta |
-| 3 | `registrarSaida`, L32-33 | O `FileWriter` recebe `write(...)`, mas nunca é descarregado nem fechado | Recursos externos / falha lógica | Crítica |
+| 3 | `registrarSaida`, L32-33 | O `FileWriter` recebe `write(...)`, mas nunca é descarregado nem fechado nunca. | Recursos externos / falha lógica | Crítica |
 | 4 | `registrarSaida`, L36-38 | O `catch (IOException)` está vazio (comentário "Falha ignorada") e o fluxo cai no `return false` (L40) | Tratamento de exceções | Alta |
 | 5 | `registrarSaida`, L30 | A condição `quantidade <= disponivel` não impede `quantidade <= 0` | Validação de entrada / condições de borda | Alta |
 | 6 | `registrarSaida`, L28-40 | O método só acrescenta uma linha em `movimentacoes.txt`; o `estoque.csv` não é atualizado e as saídas não são descontadas do saldo | Falha lógica | Alta |
@@ -184,7 +182,7 @@ Os cinco caminhos são linearmente independentes: cada um contém uma aresta que
 
 ## 7. Matriz de casos de teste e resultados
 
-Evidências reproduzíveis: `evidencias/resultado_original.txt` (18 casos executados) e `evidencias/resultado_revisado.txt` **[CONFERIR: 24 casos]**, gerados pelos comandos da seção 2. Cada linha abaixo corresponde ao bloco de mesmo ID nesses arquivos, que registram entrada, esperado, observado e situação. Fixtures: **F0** = estoque vazio; **F1** = `A001;10`, `B002;5`, `C003;7`; **F2** = `C003;abc`, `D004`.
+Evidências reproduzíveis: `evidencias/resultado_original.txt` (18 casos executados) e `evidencias/resultado_revisado.txt` **24 casos**, gerados pelos comandos da seção 2. Cada linha abaixo corresponde ao bloco de mesmo ID nesses arquivos, que registram entrada, esperado, observado e situação. Fixtures: **F0** = estoque vazio; **F1** = `A001;10`, `B002;5`, `C003;7`; **F2** = `C003;abc`, `D004`.
 
 | ID | Método | Caminho | Entrada / pré-condição | Esperado | Observado no original | Observado no revisado |
 |---|---|---|---|---|---|---|
@@ -209,9 +207,9 @@ Evidências reproduzíveis: `evidencias/resultado_original.txt` (18 casos execut
 | CL-CT06 | consultarQuantidade | ciclo | `"Z999"` em arquivo de 1 linha | Não encontrado | 0, **PASSOU** | PASSOU |
 | V-CT01 a V-CT05 | validação do código | entrada | `null`, vazio, `A;1`, `A\n1` e `A001` válido | Exceção nos quatro inválidos; 10 no válido | Casos novos, não aplicáveis ao original | PASSOU |
 
-**Resumo:** original com 7 casos aprovados e 11 reprovados, de 18 executados (CQ-CT05 não executável). Revisado com **[CONFERIR: 24 de 24]** aprovados. Os casos reprovados no original são a evidência dos defeitos listados na seção 3.
+**Resumo:** original com 7 casos aprovados e 11 reprovados, de 18 executados (CQ-CT05 não executável). Revisado com **24 de 24** aprovados. Os casos reprovados no original são a evidência dos defeitos listados na seção 3.
 
-**Sobre RS-CT02 e RS-CT03:** **[PREENCHER depois de abrir o `movimentacoes.txt` que o original deixou em `testes/`]** Se o arquivo estiver vazio, a causa é o `FileWriter` que nunca é fechado nem descarregado (defeito do original). Se tiver conteúdo, o teste estava verificando outro local e precisa ser ajustado.
+**Sobre RS-CT02 e RS-CT03:** nesses casos o original retornou `true` e atualizou `ultimaMovimentacao`, mas o arquivo `movimentacoes.txt` ficou vazio (0 bytes). A causa é o `FileWriter` criado em `registrarSaida` (L32-33), que recebe `write(...)` mas nunca é descarregado (`flush`) nem fechado (`close`): o texto fica no buffer e não chega ao disco. Assim, o método informa sucesso sem ter gravado a saída, o que confirma a ocorrência 3 da análise estática (severidade crítica). A falha está no código original, não no teste. Na versão revisada, a gravação usa `Files.writeString(..., CREATE, APPEND)`, que abre, grava e fecha o arquivo, e os mesmos casos passam.
 
 ### Caminhos difíceis de induzir e test doubles
 
@@ -220,8 +218,6 @@ Evidências reproduzíveis: `evidencias/resultado_original.txt` (18 casos execut
 - No **revisado**, a leitura e a gravação foram isoladas nos métodos `abrirLeitor()` e `gravarLinha(...)`, que os testes sobrescrevem (classes anônimas). Um `Reader` falso lança `IOException` em `read` (C5) e uma gravação falsa lança `IOException` (R3). Esses são os test doubles usados.
 
 ## 8. Correções implementadas e comparação antes/depois
-
-**[PREENCHER com suas palavras: para cada linha, explique por que a mudança foi feita e qual teste a comprova.]**
 
 | Aspecto | Original | Revisado | Teste que comprova |
 |---|---|---|---|

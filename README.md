@@ -1,7 +1,7 @@
 # Atividade de Caixa Branca: EstoqueArquivo (Cenário 2)
 
 **Aluno:** Lucas Gomes Ventura
-**Disciplina: UX/UI e Testes de Software / Professor: Daniel Ohata / RA:** 252280
+**Disciplina:** UX/UI e Testes de Software / **Professor:** Daniel Ohata / **RA:** 252280
 **Modalidade:** individual
 
 ---
@@ -66,7 +66,7 @@ Distribuição por severidade: **2 críticas** (IDs 1 e 3), **4 altas** (IDs 2, 
 |---|---|---|---|---|
 | 1 | `consultarQuantidade`, L22-24 | O `catch (IOException)` está vazio (comentário "Erro de leitura ignorado"); o método segue e devolve 0 | Tratamento de exceções | Crítica |
 | 2 | `consultarQuantidade`, L13 | O `BufferedReader` não é fechado, nem após o `break` (L19) nem em caso de exceção | Recursos externos | Alta |
-| 3 | `registrarSaida`, L32-33 | O `FileWriter` recebe `write(...)`, mas nunca é descarregado nem fechado nunca. | Recursos externos / falha lógica | Crítica |
+| 3 | `registrarSaida`, L32-33 | O `FileWriter` recebe `write(...)`, mas nunca é descarregado nem fechado | Recursos externos / falha lógica | Crítica |
 | 4 | `registrarSaida`, L36-38 | O `catch (IOException)` está vazio (comentário "Falha ignorada") e o fluxo cai no `return false` (L40) | Tratamento de exceções | Alta |
 | 5 | `registrarSaida`, L30 | A condição `quantidade <= disponivel` não impede `quantidade <= 0` | Validação de entrada / condições de borda | Alta |
 | 6 | `registrarSaida`, L28-40 | O método só acrescenta uma linha em `movimentacoes.txt`; o `estoque.csv` não é atualizado e as saídas não são descontadas do saldo | Falha lógica | Alta |
@@ -182,7 +182,7 @@ Os cinco caminhos são linearmente independentes: cada um contém uma aresta que
 
 ## 7. Matriz de casos de teste e resultados
 
-Evidências reproduzíveis: `evidencias/resultado_original.txt` (18 casos executados) e `evidencias/resultado_revisado.txt` **24 casos**, gerados pelos comandos da seção 2. Cada linha abaixo corresponde ao bloco de mesmo ID nesses arquivos, que registram entrada, esperado, observado e situação. Fixtures: **F0** = estoque vazio; **F1** = `A001;10`, `B002;5`, `C003;7`; **F2** = `C003;abc`, `D004`.
+Evidências reproduzíveis: `evidencias/resultado_original.txt` (18 casos executados) e `evidencias/resultado_revisado.txt` (24 casos executados), gerados pelos comandos da seção 2. Cada linha abaixo corresponde ao bloco de mesmo ID nesses arquivos, que registram entrada, esperado, observado e situação. Fixtures: **F0** = estoque vazio; **F1** = `A001;10`, `B002;5`, `C003;7`; **F2** = `C003;abc`, `D004`.
 
 | ID | Método | Caminho | Entrada / pré-condição | Esperado | Observado no original | Observado no revisado |
 |---|---|---|---|---|---|---|
@@ -232,7 +232,23 @@ Evidências reproduzíveis: `evidencias/resultado_original.txt` (18 casos execut
 | Legibilidade | Sem documentação | JavaDoc, nomes e comentários explicando as decisões | (revisão do código) |
 | Concorrência | Não considerada | `registrarSaida` é `synchronized` (por instância) | (não testado) |
 
-**Complexidade ciclomática:** **[PREENCHER: V(G) dos métodos revisados, com a mesma convenção da seção 5.]** A atividade admite que a versão revisada tenha V(G) diferente ou igual; o ganho está em segurança, confiabilidade e tratamento de erros, não em reduzir V(G).
+### Complexidade ciclomática
+
+O V(G) dos métodos revisados foi calculado com as mesmas convenções da seção 5: V(G) = E − N + 2P, com P = 1; cada `if`, laço e `catch` declarado conta como uma decisão; o `||` de uma condição composta conta uma vez; e uma exceção sem `catch` no método propaga para quem chamou, sem entrar como aresta. Os grafos da versão revisada não foram desenhados; abaixo estão os nós e as arestas usados na contagem, conferida também pelo número de decisões.
+
+**`consultarQuantidade` revisado.** Nós: 1 `validarCodigo`; 2 abertura do leitor (`try-with-resources`); 3 `while`; 4 `split`; 5 `if` do código; 6 `if (colunas.length < 2)`; 7 `throw IOException`; 8 `parseInt` e `return`; 9 `catch (NumberFormatException)`; 10 `return OptionalInt.empty()`; 11 saída. Arestas (E = 14): 1→2, 2→3, 3→4, 3→10, 4→5, 5→3, 5→6, 6→7, 6→8, 7→11, 8→11, 8→9, 9→11, 10→11. Com N = 11, **V(G) = 14 − 11 + 2 = 5**. Conferência: `while`, `if` do código, `if` das colunas e `catch` do `NumberFormatException` somam 4 decisões, e 4 + 1 = 5.
+
+**`registrarSaida` revisado.** Nós: 1 `validarCodigo`; 2 `if (quantidade <= 0)`; 3 `throw IllegalArgumentException`; 4 cálculo do saldo (`consultarQuantidade` e `totalSaidas`); 5 `if (quantidade > disponivel)`; 6 `return false`; 7 `gravarLinha`, atualização de `ultimaMovimentacao` e `return true`; 8 saída. Arestas (E = 9): 1→2, 2→3, 2→4, 3→8, 4→5, 5→6, 5→7, 6→8, 7→8. Com N = 8, **V(G) = 9 − 8 + 2 = 3**. Conferência: 2 decisões, e 2 + 1 = 3.
+
+| Método | Original | Revisado |
+|---|---|---|
+| `consultarQuantidade` | 5 | 5 |
+| `registrarSaida` | 3 | 3 |
+| `validarCodigo` | não existia | 2 (5 se cada operando do `||` for contado) |
+| `totalSaidas` | não existia | 7 |
+| `abrirLeitor` e `gravarLinha` | não existiam | 1 cada |
+
+Os dois métodos principais mantiveram o V(G) (5 e 3). A melhoria não veio de simplificar o fluxo de controle, e sim de tratar erros antes escondidos, validar as entradas e fechar os recursos. Em `registrarSaida`, o `catch` vazio removido (ocorrência 4) deixou de ser uma decisão e a nova validação `quantidade <= 0` ocupou o lugar, por isso o valor continuou 3. A soma do V(G) dos métodos com lógica de decisão passou de 8 para 17 (5 + 3 + 2 + 7), porque as validações e o cálculo do saldo passaram a existir; eles ficaram em métodos auxiliares, o que reduz o acúmulo de responsabilidades apontado na ocorrência 10.
 
 ## 9. Limitações
 
@@ -241,13 +257,13 @@ Evidências reproduzíveis: `evidencias/resultado_original.txt` (18 casos execut
 - `NumberFormatException` e `ArrayIndexOutOfBoundsException` não foram modeladas nos grafos (seção 4).
 - `synchronized` protege só chamadas na mesma instância; dois processos ou instâncias gravando no mesmo arquivo continuam sem proteção.
 - `totalSaidas` lê o arquivo de movimentações inteiro a cada saída, o que não escala para arquivos grandes.
-- Os testes foram executados em Windows, com JDK 25; **[CONFERIR]** outros ambientes não foram testados.
+- Os grafos da versão revisada não foram desenhados; o V(G) dela foi calculado pela contagem de nós e arestas (seção 8).
+- Os testes foram executados em Windows, com JDK 25; outros sistemas e versões do JDK não foram testados.
 
 ## 10. Conclusão e referências
 
-**[PREENCHER com suas palavras: o que a análise mostrou, quais defeitos eram os mais graves e o que os testes comprovaram.]**
+Durante a análise do código original encontrou 10 ocorrências (2 críticas, 4 altas, 3 médias e 1 baixa). As mais graves foram o `catch` vazio de `consultarQuantidade`, que transformava uma falha de leitura em um saldo 0 falsamente válido, e o `FileWriter` de `registrarSaida`, que nunca é descarregado nem fechado, de forma que o método informava sucesso sem ter gravado de fato a saída. Os dois problemas se somam: sem o `estoque.csv`, o original ainda registra a saída e responde `true` (RS-CT08).
 
-Referências (se utilizadas):
+Os testes confirmaram os defeitos. O original passou em 7 e falhou em 11 dos 18 casos executados, e as falhas se relacionam com as ocorrências da análise estática: por exemplo, RS-CT07 mostra o saldo que nunca baixa e RS-CT05 e RS-CT06 mostram a aceitação de quantidades negativas ou zero. A versão revisada passou em 24 de 24 casos, incluindo os mesmos casos do original e casos novos para as validações acrescentadas.
 
-- McCabe, T. J. A Complexity Measure. *IEEE Transactions on Software Engineering*, 1976.
-- Material e enunciado da disciplina.
+Dois resultados merecem destaque. Primeiro, o V(G) dos dois métodos principais não mudou (5 e 3): a melhoria de qualidade veio do tratamento de erros, da validação das entradas e do fechamento dos recursos, e não de uma redução do fluxo de controle. Segundo, os caminhos C5 e R3 só puderam ser testados com falhas simuladas na versão revisada, depois de isolar a leitura e a gravação em `abrirLeitor()` e `gravarLinha(...)`, o que mostra que a forma como o código é escrito define o que é possível testar.

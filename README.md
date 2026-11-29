@@ -182,30 +182,41 @@ Os cinco caminhos são linearmente independentes: cada um contém uma aresta que
 
 ## 7. Matriz de casos de teste e resultados
 
-Evidências reproduzíveis: `evidencias/resultado_original.txt` (18 casos executados) e `evidencias/resultado_revisado.txt` (24 casos executados), gerados pelos comandos da seção 2. Cada linha abaixo corresponde ao bloco de mesmo ID nesses arquivos, que registram entrada, esperado, observado e situação. Fixtures: **F0** = estoque vazio; **F1** = `A001;10`, `B002;5`, `C003;7`; **F2** = `C003;abc`, `D004`.
+Evidências reproduzíveis: os dois programas de teste geram `evidencias/resultado_original.txt` (**RO**, 18 casos executados) e `evidencias/resultado_revisado.txt` (**RR**, 24 casos executados), com os comandos da seção 2. Cada linha da matriz corresponde ao bloco de mesmo ID nesses arquivos, que registram entrada, esperado, observado e situação. As capturas de tela estão em `evidencias/` (`print1.png` a `print4.png` para o original e `print1revisado.png` a `print4revisado.png` para o revisado) e aparecem logo abaixo da matriz.
 
-| ID | Método | Caminho | Entrada / pré-condição | Esperado | Observado no original | Observado no revisado |
-|---|---|---|---|---|---|---|
-| CQ-CT01 | consultarQuantidade | C1 | `"A001"` em F0 | Não encontrado (0 no original; `OptionalInt.empty` no revisado) | 0, **PASSOU** | PASSOU |
-| CQ-CT02 | consultarQuantidade | C2 | `"Z999"` em F1 | Não encontrado | 0, **PASSOU** | PASSOU |
-| CQ-CT03 | consultarQuantidade | C3 | `"B002"` em F1 | 5 | 5, **PASSOU** | PASSOU |
-| CQ-CT04 | consultarQuantidade | C4 | `"A001"` sem `estoque.csv` | Exceção | retornou 0, **FALHOU** | PASSOU |
-| CQ-CT05 | consultarQuantidade | C5 | `"A001"` com `Reader` falso que lança `IOException` | `IOException` | Não executável (arquivo fixo no método) | PASSOU |
-| CQ-CT06 | consultarQuantidade | C3 | `"C003"` em F2 (quantidade `abc`) | Erro tratado | `NumberFormatException`, **FALHOU** | PASSOU |
-| CQ-CT07 | consultarQuantidade | C3 | `"D004"` em F2 (linha sem `;`) | Erro tratado | `ArrayIndexOutOfBoundsException`, **FALHOU** | PASSOU |
-| CQ-CT08 | consultarQuantidade | entrada inválida | `null` em F1 | `IllegalArgumentException` | retornou 0, **FALHOU** | PASSOU |
-| RS-CT01 | registrarSaida | R1 | `("A001", 11)` em F1 | `false`, nada gravado | `false`, **PASSOU** | PASSOU |
-| RS-CT02 | registrarSaida | R2 | `("A001", 3)` em F1 | `true`, grava `A001;3` | `true`, arquivo vazio, **FALHOU** | PASSOU |
-| RS-CT03 | registrarSaida | R2 | `("A001", 10)` em F1 (limite) | `true`, grava `A001;10` | `true`, arquivo vazio, **FALHOU** | PASSOU |
-| RS-CT04 | registrarSaida | R3 | `("A001", 3)` com gravação falhando | Exceção, estado inalterado | `false`, **FALHOU** | PASSOU |
-| RS-CT05 | registrarSaida | R2 (borda) | `("A001", -5)` | Rejeitar | `true`, **FALHOU** | PASSOU |
-| RS-CT06 | registrarSaida | R2 (borda) | `("A001", 0)` | Rejeitar | `true`, **FALHOU** | PASSOU |
-| RS-CT07 | registrarSaida | R2 (saldo) | `("A001", 10)` duas vezes em F1 | 1ª `true`, 2ª `false` | `true` e `true`, **FALHOU** | PASSOU |
-| RS-CT08 | integração | C4 + R2 | `("X", 0)` sem `estoque.csv` | Rejeitar | `true`, **FALHOU** | PASSOU |
-| CL-CT02 | consultarQuantidade | ciclo | `"A001"` em F1 (1 iteração, sai por `break`/`return`) | 10 | 10, **PASSOU** | PASSOU |
-| CL-CT04 | consultarQuantidade | ciclo | `"C003"` em F1 (3 iterações) | 7 | 7, **PASSOU** | PASSOU |
-| CL-CT06 | consultarQuantidade | ciclo | `"Z999"` em arquivo de 1 linha | Não encontrado | 0, **PASSOU** | PASSOU |
-| V-CT01 a V-CT05 | validação do código | entrada | `null`, vazio, `A;1`, `A\n1` e `A001` válido | Exceção nos quatro inválidos; 10 no válido | Casos novos, não aplicáveis ao original | PASSOU |
+Fixtures: **F0** = `estoque.csv` vazio; **F1** = `A001;10`, `B002;5`, `C003;7`; **F2** = `C003;abc`, `D004`. Nas colunas de resultado, `ultima` significa `ultimaMovimentacao`.
+
+| ID | Método | Caminho | Entrada | Pré-condição | Esperado | Observado no original | Observado no revisado | Situação (orig. / rev.) | Evidência |
+|---|---|---|---|---|---|---|---|---|---|
+| CQ-CT01 | consultarQuantidade | C1 | `"A001"` | `estoque.csv` existe e está vazio (F0) | Não encontrado | `0` | `OptionalInt.empty` | PASSOU / PASSOU | RO, print1; RR, print1revisado |
+| CQ-CT02 | consultarQuantidade | C2 | `"Z999"` | F1 | Não encontrado | `0` | `OptionalInt.empty` | PASSOU / PASSOU | RO, print1; RR, print1revisado |
+| CQ-CT03 | consultarQuantidade | C3 | `"B002"` | F1 | Quantidade 5 | `5` | `OptionalInt[5]` | PASSOU / PASSOU | RO, print1 e print2; RR, print1revisado |
+| CQ-CT04 | consultarQuantidade | C4 | `"A001"` | `estoque.csv` não existe | Exceção (erro sinalizado) | `0` | `NoSuchFileException` | FALHOU / PASSOU | RO, print1; RR, print1revisado |
+| CQ-CT05 | consultarQuantidade | C5 | `"A001"` | F1; leitura simulada com `Reader` falso que lança `IOException` | `IOException` | Não executável (arquivo fixo no método) | `IOException` | não executável / PASSOU | RO, print2; RR, print1revisado |
+| CQ-CT06 | consultarQuantidade | C3 | `"C003"` | F2 (linha `C003;abc`) | Erro tratado | `NumberFormatException` | `IOException` | FALHOU / PASSOU | RO, print2; RR, print1revisado e print2revisado |
+| CQ-CT07 | consultarQuantidade | C3 | `"D004"` | F2 (linha `D004`, sem `;`) | Erro tratado | `ArrayIndexOutOfBoundsException` | `IOException` | FALHOU / PASSOU | RO, print2; RR, print2revisado |
+| CQ-CT08 | consultarQuantidade | entrada inválida | `null` | F1 | `IllegalArgumentException` | `0` | `IllegalArgumentException` | FALHOU / PASSOU | RO, print2; RR, print2revisado |
+| RS-CT01 | registrarSaida | R1 | `("A001", 11)` | F1; sem saídas anteriores | `false`; nada gravado; `ultima` vazia | `false`; gravado vazio; `ultima=[]` | `false`; gravado vazio; `ultima=[]` | PASSOU / PASSOU | RO, print2; RR, print2revisado |
+| RS-CT02 | registrarSaida | R2 | `("A001", 3)` | F1; sem saídas anteriores | `true`; grava `A001;3`; `ultima=A001` | `true`; gravado vazio; `ultima=[A001]` | `true`; gravado `A001;3`; `ultima=[A001]` | FALHOU / PASSOU | RO, print2; RR, print2revisado |
+| RS-CT03 | registrarSaida | R2 (limite) | `("A001", 10)` | F1; sem saídas anteriores | `true`; grava `A001;10`; `ultima=A001` | `true`; gravado vazio; `ultima=[A001]` | `true`; gravado `A001;10`; `ultima=[A001]` | FALHOU / PASSOU | RO, print3; RR, print2revisado |
+| RS-CT04 | registrarSaida | R3 | `("A001", 3)` | F1; original: `movimentacoes.txt` somente leitura; revisado: `gravarLinha` substituído por versão que lança `IOException` | Exceção; `ultima` inalterada | `false` | `IOException`; `ultima=[]` | FALHOU / PASSOU | RO, print1; RR, print1revisado |
+| RS-CT05 | registrarSaida | R2 (borda) | `("A001", -5)` | F1 | Rejeitar (`false` ou exceção, nunca `true`); nada gravado | `true`; `ultima=[A001]` | `IllegalArgumentException`; nada gravado; `ultima=[]` | FALHOU / PASSOU | RO, print3; RR, print2revisado |
+| RS-CT06 | registrarSaida | R2 (borda) | `("A001", 0)` | F1 | Rejeitar (`false` ou exceção, nunca `true`); nada gravado | `true`; `ultima=[A001]` | `IllegalArgumentException`; nada gravado; `ultima=[]` | FALHOU / PASSOU | RO, print3; RR, print2revisado |
+| RS-CT07 | registrarSaida | R2 (saldo) | `("A001", 10)` duas vezes seguidas | F1; mesma instância, sem saídas anteriores | 1ª `true` e 2ª `false` | 1ª `true` e 2ª `true` | 1ª `true` e 2ª `false` | FALHOU / PASSOU | RO, print3; RR, print2revisado |
+| RS-CT08 | integração | C4 + R2 | `("X", 0)` | `estoque.csv` não existe | Rejeitar; nada gravado | `true`; `ultima=[X]` | `IllegalArgumentException` (quantidade 0, ver nota); nada gravado | FALHOU / PASSOU | RO, print1; RR, print1revisado |
+| CL-CT02 | consultarQuantidade | ciclo: 1 iteração (C3) | `"A001"` | F1 | Quantidade 10 | `10` | `OptionalInt[10]` | PASSOU / PASSOU | RO, print3; RR, print3revisado |
+| CL-CT04 | consultarQuantidade | ciclo: 3 iterações (C3) | `"C003"` | F1 | Quantidade 7 | `7` | `OptionalInt[7]` | PASSOU / PASSOU | RO, print3; RR, print3revisado |
+| CL-CT06 | consultarQuantidade | ciclo: 1 iteração sem achar (C2) | `"Z999"` | `estoque.csv` com uma linha (`A001;10`) | Não encontrado | `0` | `OptionalInt.empty` | PASSOU / PASSOU | RO, print4; RR, print3revisado |
+| V-CT01 | validarCodigo | condição: nulo | `null` | F1 | `IllegalArgumentException` | não se aplica (caso novo; no original o nulo é CQ-CT08) | `IllegalArgumentException` | não se aplica / PASSOU | RR, print3revisado |
+| V-CT02 | validarCodigo | condição: vazio | `""` | F1 | `IllegalArgumentException` | não se aplica (caso novo) | `IllegalArgumentException` | não se aplica / PASSOU | RR, print3revisado |
+| V-CT03 | validarCodigo | condição: contém `;` | `"A;1"` | F1 | `IllegalArgumentException` | não se aplica (caso novo) | `IllegalArgumentException` | não se aplica / PASSOU | RR, print3revisado |
+| V-CT04 | validarCodigo | condição: quebra de linha | `"A\n1"` | F1 | `IllegalArgumentException` | não se aplica (caso novo) | `IllegalArgumentException` | não se aplica / PASSOU | RR, print3revisado |
+| V-CT05 | validarCodigo | nenhuma condição verdadeira | `"A001"` | F1 | Quantidade 10 | não se aplica (caso novo) | `OptionalInt[10]` | não se aplica / PASSOU | RR, print3revisado e print4revisado |
+
+Observações sobre a matriz:
+
+- CL-CT01, CL-CT03 e CL-CT05 do roteiro de teste de ciclo são os mesmos casos CQ-CT01, CQ-CT03 e CQ-CT02, por isso não aparecem repetidos.
+- RS-CT08 no revisado é rejeitado pela validação da quantidade (`0`), antes de o `estoque.csv` ausente ser lido. Ele prova que a entrada inválida é barrada, e a falha de leitura em si é coberta por CQ-CT04.
 
 **Resumo:** original com 7 casos aprovados e 11 reprovados, de 18 executados (CQ-CT05 não executável). Revisado com **24 de 24** aprovados. Os casos reprovados no original são a evidência dos defeitos listados na seção 3.
 

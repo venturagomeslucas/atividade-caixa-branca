@@ -58,23 +58,39 @@ Observações:
 
 ## 3. Análise estática (Etapa 1)
 
-A análise completa está na planilha **PLANO_DE_TESTE.xlsx**, aba **CAIXA BRANCO (ESTÁTICO)**, com 10 ocorrências (localização, descrição, categoria, severidade com justificativa, risco e recomendação).
+A análise completa está na planilha **PLANO_DE_TESTE.xlsx**, aba **CAIXA BRANCA (ESTÁTICO)**, com 10 ocorrências registradas (ID, item verificado, status, artefato com erro, descrição, categoria, severidade, justificativa da severidade, risco/consequência e correção). Revisor: Lucas Gomes Ventura, em 29/11/2026. Todos os 10 itens verificados ficaram com status **NÃO** (o código original não atende ao critério).
 
-Resumo dos principais problemas do código original **[CONFERIR: use os mesmos IDs e linhas da sua planilha]**:
+Distribuição por severidade: **2 críticas** (IDs 1 e 3), **4 altas** (IDs 2, 4, 5 e 6), **3 médias** (IDs 7, 8 e 9) e **1 baixa** (ID 10). A justificativa de cada severidade está na coluna correspondente da planilha.
 
-| Local | Ocorrência | Consequência |
-|---|---|---|
-| `consultarQuantidade`, L22-24 | `catch (IOException)` vazio ("Erro de leitura ignorado") | Falha de leitura vira `0`, indistinguível de "item sem estoque" |
-| `consultarQuantidade`, L13 | `BufferedReader` nunca é fechado | Vazamento de recurso (arquivo aberto) |
-| `consultarQuantidade`, L18 | `Integer.parseInt(colunas[1])` sem tratamento | `NumberFormatException` com quantidade inválida; `ArrayIndexOutOfBoundsException` em linha sem `;` |
-| `consultarQuantidade`, L13 | Caminho `"estoque.csv"` fixo no método | Impossível testar com outro arquivo ou simular falhas |
-| `consultarQuantidade`, L25 | Retorna `0` para "não encontrado", "erro" e "quantidade 0" | Informação ambígua para quem chama |
-| `consultarQuantidade` / `registrarSaida` | Sem validação do código (`null`, vazio, com `;`) | Aceita entradas inválidas e pode gravar linha corrompida |
-| `registrarSaida`, L30 | `quantidade <= disponivel` aceita zero e negativos | Saída de quantidade negativa ou zero é "registrada" |
-| `registrarSaida`, L29-30 | Saldo é só a quantidade do CSV, sem descontar saídas anteriores | Dá para retirar mais do que existe (saída repetida) |
-| `registrarSaida`, L32-33 | `FileWriter` nunca é fechado nem descarregado (`flush`) | Vazamento de recurso e possível perda do dado gravado |
-| `registrarSaida`, L36-38 | `catch (IOException)` vazio ("Falha ignorada") | Erro de gravação vira `false`, igual a "estoque insuficiente" |
-| Classe toda | Sem JavaDoc, sem validação de estado, nomes pouco descritivos | Baixa legibilidade e manutenção difícil |
+### Ocorrências
+
+| ID | Local | Ocorrência | Categoria | Severidade |
+|---|---|---|---|---|
+| 1 | `consultarQuantidade`, L22-24 | O `catch (IOException)` está vazio (comentário "Erro de leitura ignorado"); o método segue e devolve 0 | Tratamento de exceções | Crítica |
+| 2 | `consultarQuantidade`, L13 | O `BufferedReader` não é fechado, nem após o `break` (L19) nem em caso de exceção | Recursos externos | Alta |
+| 3 | `registrarSaida`, L32-33 | O `FileWriter` recebe `write(...)`, mas nunca é descarregado nem fechado | Recursos externos / falha lógica | Crítica |
+| 4 | `registrarSaida`, L36-38 | O `catch (IOException)` está vazio (comentário "Falha ignorada") e o fluxo cai no `return false` (L40) | Tratamento de exceções | Alta |
+| 5 | `registrarSaida`, L30 | A condição `quantidade <= disponivel` não impede `quantidade <= 0` | Validação de entrada / condições de borda | Alta |
+| 6 | `registrarSaida`, L28-40 | O método só acrescenta uma linha em `movimentacoes.txt`; o `estoque.csv` não é atualizado e as saídas não são descontadas do saldo | Falha lógica | Alta |
+| 7 | `consultarQuantidade`, L16-18 | `Integer.parseInt(colunas[1])` é chamado sem verificar se a coluna existe nem se o conteúdo é um número | Validação de entrada | Média |
+| 8 | `consultarQuantidade`, L17 e L25 | Quando o código não é encontrado, o método devolve 0, o mesmo valor de um item com saldo zero | Retorno / contrato do método | Média |
+| 9 | `consultarQuantidade` (L13) e `registrarSaida` (L32) | Os nomes `estoque.csv` e `movimentacoes.txt` estão fixos dentro dos métodos | Organização / testabilidade | Média |
+| 10 | Classe `EstoqueArquivo` e seus métodos | Só há comentário de classe; os métodos não têm documentação e acumulam várias responsabilidades | Documentação e responsabilidades | Baixa |
+
+### Risco, correção recomendada e evidência nos testes
+
+| ID | Risco / consequência | Correção recomendada | Evidência |
+|---|---|---|---|
+| 1 | Sem `estoque.csv` (ou com falha de leitura), `consultarQuantidade("A001")` devolve 0 sem alerta, e `registrarSaida("X", 0)` passa a retornar `true` | Propagar a `IOException` ou registrar log e sinalizar o erro ao chamador, em vez de devolver 0 como valor válido | CQ-CT04, RS-CT08 |
+| 2 | Muitas consultas seguidas podem esgotar os descritores de arquivo, e o `estoque.csv` pode ficar bloqueado para escrita ou exclusão | Abrir o leitor com `try-with-resources` | Sem teste automatizado (verificado na leitura do código) |
+| 3 | `registrarSaida("A001", 3)` retorna `true`, mas o `movimentacoes.txt` pode ficar vazio, perdendo o registro da saída | `try-with-resources` (fecha e descarrega) ou `Files.writeString(..., APPEND)` | RS-CT02, RS-CT03 |
+| 4 | Arquivo sem permissão ou disco cheio impede o registro, e o usuário entende que faltou estoque | Propagar a exceção ou usar um retorno que diferencie erro de gravação de estoque insuficiente | RS-CT04 |
+| 5 | `registrarSaida("A001", -5)` retorna `true` | Rejeitar `quantidade <= 0` (`IllegalArgumentException`) antes de consultar o saldo | RS-CT05, RS-CT06 |
+| 6 | `registrarSaida("A001", 10)` chamado duas vezes devolve `true` nas duas, registrando 20 unidades de um saldo de 10 | Descontar do saldo as saídas já feitas ou atualizar o estoque; se não for corrigido, documentar como limitação | RS-CT07 |
+| 7 | A linha `C003;abc` gera `NumberFormatException`; a linha `D004` (sem `;`) gera `ArrayIndexOutOfBoundsException` | Verificar `colunas.length` e tratar o `parseInt`, devolvendo erro com mensagem descritiva | CQ-CT06, CQ-CT07 |
+| 8 | `registrarSaida("X", 0)` com código inexistente retorna `true` | Usar `OptionalInt` (ou exceção) quando o código não for encontrado | RS-CT08, CQ-CT02 |
+| 9 | Os testes dependem do diretório de execução e de arquivos reais | Receber os caminhos (`Path`) pelo construtor | CQ-CT05 (não executável no original) |
+| 10 | Código difícil de entender, testar, evoluir e manter | Documentar os métodos (JavaDoc) e separar responsabilidades em outros métodos | Sem teste (revisão do código) |
 
 ## 4. Grafos de fluxo de controle (Etapa 2)
 
